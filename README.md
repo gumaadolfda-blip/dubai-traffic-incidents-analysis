@@ -50,6 +50,37 @@ Baseline classification models (Decision Tree, Random Forest, and XGBoost) train
 
 ---
 
+## Reproducibility, Validation & Usage Guide
+
+### 1. Environment & Core Imports
+This notebook is built in Python using standard scientific computing, geospatial clustering, and gradient-boosted/ensemble machine learning libraries:
+* Data & Numerical Computing: `pandas`, `numpy`
+* Clustering, Modeling & Metrics: `scikit-learn` (`KMeans`, `silhouette_score`, `DecisionTreeClassifier`, `RandomForestClassifier`, `roc_auc_score`, `precision_recall_fscore_support`), `xgboost`
+* Diagnostics & Visualization: `matplotlib`, `seaborn`
+
+*Tip:* Add a `requirements.txt` pinning tested package versions so collaborators can reproduce the exact environment cleanly.
+
+### 2. Recommended Execution Workflow
+Run the notebook sequentially from top to bottom (`Kernel -> Restart & Run All`) to preserve state dependencies across stages:
+1. Data Cleaning & Schema Verification: Filter invalid/missing records to reach the `23,472` analysis dataset and verify consistent `snake_case` column naming.
+2. Feature Engineering: Construct temporal indicators (`hour`, day-of-week features aligned to the UAE calendar), spatial features (`acci_x`, `acci_y`, distance/corridor features), and grouped incident categories once in their dedicated cells before modeling.
+3. Unsupervised Spatial Segmentation: Fit `KMeans` (`k = 3`) after inspecting Elbow inertia and Silhouette scores to assign `geo_cluster` zones.
+4. Supervised Training & Threshold Calibration: Train baseline classifiers and `RF v2` on the training split, evaluate on the held-out test set (`N = 4,695`), and tune the classification threshold (`best_row['threshold']`, evaluated at `0.55`) using `float(best_row['threshold'])` so downstream artifacts stay synchronized.
+
+### 3. Validation & Sanity Checks
+Rather than treating model outputs as final on a `5.74%` severe-class dataset, the workflow relies on targeted checks:
+* Data Integrity Checks: Confirm row counts, non-null target/coordinate fields, and expected category distributions after preprocessing.
+* Clustering Diagnostics: Cross-check inertia curves against Silhouette scores across candidate `k` values before locking in `k = 3`.
+* Imbalance-Aware Evaluation: Track `ROC-AUC`, severe-class precision, severe-class recall, F1-score, and confusion-matrix trade-offs (`1,172` vs. `2,443` alerts at threshold `0.55`) instead of overall accuracy.
+
+### 4. Adapting & Modifying for New Data or Scenarios
+If another analyst or stakeholder adapts this notebook to a newer traffic log or a different city/corridor:
+* Adjusting Spatial Granularity: Modify `n_clusters` in `KMeans` if road network scale or regional boundaries require finer or coarser zones, then re-check cluster severe rates.
+* Calibrating Operational Thresholds: Re-run the threshold-tuning step when dispatch capacity or false-alarm tolerance changes—because the saved threshold pulls from `float(best_row['threshold'])`, updated tuning results propagate cleanly without manual edits.
+* Extending Features: Add new domain features (e.g., weather, road speed limits, or incident sub-types) in the feature-engineering stage and re-run from that cell onward to compare `ROC-AUC` and severe-class F1 against `RF v2`.
+
+---
+
 ## Repository Structure
 
 ```text
